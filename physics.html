@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantum Physics Sandbox</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      height: 100vh;
+      overflow: hidden;
+      color: #f3fbff;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(0, 245, 212, 0.22), transparent 24%),
+        radial-gradient(circle at 76% 18%, rgba(255, 190, 80, 0.18), transparent 24%),
+        radial-gradient(circle at 70% 88%, rgba(255, 0, 110, 0.16), transparent 28%),
+        linear-gradient(135deg, #030511, #071321 46%, #061f22);
+    }
+
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+    }
+
+    aside {
+      z-index: 3;
+      padding: 20px;
+      overflow-y: auto;
+      border-right: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(4, 10, 22, 0.78);
+      backdrop-filter: blur(18px);
+      box-shadow: 24px 0 90px rgba(0, 0, 0, 0.34);
+    }
+
+    h1 {
+      font-size: 34px;
+      line-height: 0.96;
+      letter-spacing: 0;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #a9dcec;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .section {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .section-title {
+      color: #ffd166;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+
+    .tools,
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    button {
+      min-height: 42px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #eefaff;
+      font: inherit;
+      font-weight: 850;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease, filter 0.16s ease;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #00f5d4, #00bbf9);
+      color: #021018;
+    }
+
+    button.active {
+      background: linear-gradient(135deg, #ff2d6f, #ffd166);
+      color: #21030c;
+      box-shadow: 0 14px 34px rgba(255, 45, 111, 0.24);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .control {
+      display: grid;
+      gap: 7px;
+    }
+
+    label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: #dffaff;
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    label span {
+      color: #ffd166;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #00f5d4;
+    }
+
+    .stats {
+      display: grid;
+      gap: 8px;
+      padding: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #bfedf8;
+      font-size: 14px;
+    }
+
+    .stat {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stat strong {
+      color: #ffd166;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .note {
+      color: #bfe9f3;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    main {
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .overlay {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .hint,
+    .readout {
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 8px;
+      background: rgba(4, 10, 22, 0.62);
+      color: #dbf8ff;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.25);
+    }
+
+    .hint {
+      max-width: 570px;
+    }
+
+    .readout {
+      min-width: 180px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 880px) {
+      body {
+        overflow: auto;
+      }
+
+      .app {
+        min-height: 100vh;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+
+      aside {
+        border-right: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+      }
+
+      main {
+        min-height: 70vh;
+      }
+
+      .overlay {
+        flex-direction: column;
+      }
+
+      .readout {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside>
+      <h1>Quantum Physics Sandbox</h1>
+      <p class="subtitle">Launch particles, drop gravity wells, draw walls, fire shockwaves, and watch the arena turn chaotic.</p>
+
+      <div class="section">
+        <div class="section-title">Tool</div>
+        <div class="tools">
+          <button class="active" data-tool="launcher">Launcher</button>
+          <button data-tool="well">Gravity well</button>
+          <button data-tool="wall">Draw wall</button>
+          <button data-tool="repulsor">Repulsor</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Physics</div>
+        <div class="control">
+          <label for="gravity">Gravity <span id="gravityValue">0.34</span></label>
+          <input id="gravity" type="range" min="-0.35" max="1.35" step="0.01" value="0.34" />
+        </div>
+        <div class="control">
+          <label for="bounce">Bounce <span id="bounceValue">0.86</span></label>
+          <input id="bounce" type="range" min="0.1" max="1.05" step="0.01" value="0.86" />
+        </div>
+        <div class="control">
+          <label for="drag">Air drag <span id="dragValue">0.995</span></label>
+          <input id="drag" type="range" min="0.960" max="1" step="0.001" value="0.995" />
+        </div>
+        <div class="control">
+          <label for="wellPower">Well power <span id="wellPowerValue">1.00</span></label>
+          <input id="wellPower" type="range" min="-2" max="3" step="0.05" value="1" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Actions</div>
+        <div class="buttons">
+          <button class="primary" id="burst">Particle burst</button>
+          <button id="shockwave">Shockwave</button>
+          <button id="rain">Meteor rain</button>
+          <button id="vortex">Vortex</button>
+          <button id="slow">Slow motion</button>
+          <button id="clear">Clear all</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Stats</div>
+        <div class="stats">
+          <div class="stat">Particles <strong id="count">0</strong></div>
+          <div class="stat">Wells <strong id="wells">0</strong></div>
+          <div class="stat">Walls <strong id="walls">0</strong></div>
+          <div class="stat">Energy <strong id="energy">0</strong></div>
+          <div class="stat">Mode <strong id="mode">Launcher</strong></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">How to play</div>
+        <p class="note">Launcher: drag and release. Gravity well: click to place. Wall: drag to draw barriers. Repulsor: hold mouse to push particles away.</p>
+      </div>
+    </aside>
+
+    <main>
+      <canvas id="lab"></canvas>
+      <div class="overlay">
+        <div class="hint" id="hint">Drag in the arena to launch. Switch tools for gravity wells, walls, and repulsors.</div>
+        <div class="readout" id="readout">x: 0<br>y: 0</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("lab");
+    const ctx = canvas.getContext("2d");
+    const controls = {
+      gravity: document.getElementById("gravity"),
+      bounce: document.getElementById("bounce"),
+      drag: document.getElementById("drag"),
+      wellPower: document.getElementById("wellPower")
+    };
+    const labels = {
+      gravity: document.getElementById("gravityValue"),
+      bounce: document.getElementById("bounceValue"),
+      drag: document.getElementById("dragValue"),
+      wellPower: document.getElementById("wellPowerValue"),
+      count: document.getElementById("count"),
+      wells: document.getElementById("wells"),
+      walls: document.getElementById("walls"),
+      energy: document.getElementById("energy"),
+      mode: document.getElementById("mode"),
+      readout: document.getElementById("readout"),
+      hint: document.getElementById("hint")
+    };
+
+    let width = 0;
+    let height = 0;
+    let particles = [];
+    let wells = [];
+    let walls = [];
+    let ripples = [];
+    let pointer = { x: 0, y: 0, down: false, sx: 0, sy: 0 };
+    let tool = "launcher";
+    let slowMotion = false;
+    let hueSeed = 0;
+
+    class Particle {
+      constructor(x, y, vx, vy, radius, hue) {
+        this.x = x;
+        this.y = y;
+        this.px = x;
+        this.py = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.radius = radius;
+        this.mass = radius * radius;
+        this.hue = hue;
+      }
+
+      update(dt) {
+        const gravity = Number(controls.gravity.value);
+        const bounce = Number(controls.bounce.value);
+        const drag = Number(controls.drag.value);
+
+        this.px = this.x;
+        this.py = this.y;
+
+        this.vy += gravity * dt;
+
+        for (const well of wells) {
+          const dx = well.x - this.x;
+          const dy = well.y - this.y;
+          const distSq = Math.max(dx * dx + dy * dy, 500);
+          const force = well.power * 1450 / distSq;
+          this.vx += dx * force * dt;
+          this.vy += dy * force * dt;
+        }
+
+        if (tool === "repulsor" && pointer.down) {
+          const dx = this.x - pointer.x;
+          const dy = this.y - pointer.y;
+          const distSq = Math.max(dx * dx + dy * dy, 750);
+          const force = 2100 / distSq;
+          this.vx += dx * force * dt;
+          this.vy += dy * force * dt;
+        }
+
+        this.vx *= Math.pow(drag, dt);
+        this.vy *= Math.pow(drag, dt);
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+
+        this.hitBounds(bounce);
+        this.hitWalls(bounce);
+      }
+
+      hitBounds(bounce) {
+        if (this.x - this.radius < 0) {
+          this.x = this.radius;
+          this.vx = Math.abs(this.vx) * bounce;
+        }
+        if (this.x + this.radius > width) {
+          this.x = width - this.radius;
+          this.vx = -Math.abs(this.vx) * bounce;
+        }
+        if (this.y - this.radius < 0) {
+          this.y = this.radius;
+          this.vy = Math.abs(this.vy) * bounce;
+        }
+        if (this.y + this.radius > height) {
+          this.y = height - this.radius;
+          this.vy = -Math.abs(this.vy) * bounce;
+          this.vx *= 0.992;
+        }
+      }
+
+      hitWalls(bounce) {
+        for (const wall of walls) {
+          const dx = wall.x2 - wall.x1;
+          const dy = wall.y2 - wall.y1;
+          const lengthSq = dx * dx + dy * dy;
+          if (lengthSq === 0) continue;
+
+          const t = Math.max(0, Math.min(1, ((this.x - wall.x1) * dx + (this.y - wall.y1) * dy) / lengthSq));
+          const cx = wall.x1 + t * dx;
+          const cy = wall.y1 + t * dy;
+          const nx = this.x - cx;
+          const ny = this.y - cy;
+          const dist = Math.hypot(nx, ny);
+
+          if (dist > 0 && dist < this.radius + wall.thickness) {
+            const ux = nx / dist;
+            const uy = ny / dist;
+            const overlap = this.radius + wall.thickness - dist;
+            this.x += ux * overlap;
+            this.y += uy * overlap;
+            const dot = this.vx * ux + this.vy * uy;
+            if (dot < 0) {
+              this.vx -= (1 + bounce) * dot * ux;
+              this.vy -= (1 + bounce) * dot * uy;
+            }
+          }
+        }
+      }
+
+      draw() {
+        ctx.save();
+        ctx.strokeStyle = `hsla(${this.hue}, 100%, 72%, 0.28)`;
+        ctx.lineWidth = Math.max(1, this.radius * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(this.px, this.py);
+        ctx.lineTo(this.x, this.y);
+        ctx.stroke();
+
+        const gradient = ctx.createRadialGradient(
+          this.x - this.radius * 0.35,
+          this.y - this.radius * 0.35,
+          2,
+          this.x,
+          this.y,
+          this.radius
+        );
+        gradient.addColorStop(0, `hsl(${this.hue}, 100%, 86%)`);
+        gradient.addColorStop(0.45, `hsl(${this.hue}, 96%, 56%)`);
+        gradient.addColorStop(1, `hsl(${this.hue + 35}, 90%, 26%)`);
+
+        ctx.beginPath();
+        ctx.fillStyle = gradient;
+        ctx.shadowColor = `hsl(${this.hue}, 100%, 60%)`;
+        ctx.shadowBlur = 24;
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * window.devicePixelRatio;
+      canvas.height = height * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      pointer.x = width / 2;
+      pointer.y = height / 2;
+    }
+
+    function addParticle(x, y, vx = 0, vy = 0, radius = Math.random() * 12 + 8) {
+      hueSeed = (hueSeed + 23) % 360;
+      particles.push(new Particle(x, y, vx, vy, radius, (hueSeed + Math.random() * 55) % 360));
+      if (particles.length > 230) particles.shift();
+    }
+
+    function burst(x = width * 0.55, y = height * 0.38, count = 48, power = 11) {
+      for (let i = 0; i < count; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * power + 2;
+        addParticle(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed);
+      }
+      ripples.push({ x, y, r: 0, life: 1, hue: 185 });
+    }
+
+    function shockwave(x = pointer.x, y = pointer.y) {
+      for (const p of particles) {
+        const dx = p.x - x;
+        const dy = p.y - y;
+        const dist = Math.max(Math.hypot(dx, dy), 1);
+        const power = 22 / Math.sqrt(dist);
+        p.vx += dx / dist * power;
+        p.vy += dy / dist * power;
+      }
+      ripples.push({ x, y, r: 0, life: 1, hue: 42 });
+    }
+
+    function meteorRain() {
+      for (let i = 0; i < 34; i += 1) {
+        setTimeout(() => {
+          addParticle(Math.random() * width, -20, Math.random() * 4 - 2, Math.random() * 5 + 7, Math.random() * 8 + 7);
+        }, i * 45);
+      }
+    }
+
+    function vortex() {
+      const cx = width * 0.55;
+      const cy = height * 0.48;
+      wells.push({ x: cx, y: cy, power: 2.2, life: 900 });
+      for (let i = 0; i < 70; i += 1) {
+        const angle = i / 70 * Math.PI * 2;
+        const radius = Math.random() * 170 + 80;
+        const x = cx + Math.cos(angle) * radius;
+        const y = cy + Math.sin(angle) * radius;
+        addParticle(x, y, -Math.sin(angle) * 7, Math.cos(angle) * 7, Math.random() * 9 + 7);
+      }
+      ripples.push({ x: cx, y: cy, r: 0, life: 1, hue: 304 });
+    }
+
+    function solveCollisions() {
+      const bounce = Number(controls.bounce.value);
+      for (let i = 0; i < particles.length; i += 1) {
+        for (let j = i + 1; j < particles.length; j += 1) {
+          const a = particles[i];
+          const b = particles[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = a.radius + b.radius;
+          if (dist <= 0 || dist >= minDist) continue;
+
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = (minDist - dist) * 0.5;
+          a.x -= nx * overlap;
+          a.y -= ny * overlap;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+
+          const dvx = b.vx - a.vx;
+          const dvy = b.vy - a.vy;
+          const impact = dvx * nx + dvy * ny;
+          if (impact < 0) {
+            const impulse = (-(1 + bounce) * impact) / (1 / a.mass + 1 / b.mass);
+            a.vx -= impulse * nx / a.mass;
+            a.vy -= impulse * ny / a.mass;
+            b.vx += impulse * nx / b.mass;
+            b.vy += impulse * ny / b.mass;
+          }
+        }
+      }
+    }
+
+    function drawGrid() {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.052)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < width; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < height; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawWells() {
+      for (const well of wells) {
+        const positive = well.power >= 0;
+        ctx.save();
+        ctx.strokeStyle = positive ? "rgba(255, 209, 102, 0.65)" : "rgba(0, 245, 212, 0.65)";
+        ctx.fillStyle = positive ? "rgba(255, 209, 102, 0.08)" : "rgba(0, 245, 212, 0.08)";
+        ctx.lineWidth = 2;
+        for (let r = 26; r <= 92; r += 22) {
+          ctx.beginPath();
+          ctx.arc(well.x, well.y, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(well.x, well.y, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawWalls() {
+      ctx.save();
+      ctx.lineCap = "round";
+      for (const wall of walls) {
+        ctx.strokeStyle = "rgba(237, 247, 255, 0.72)";
+        ctx.shadowColor = "#00f5d4";
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = wall.thickness * 2;
+        ctx.beginPath();
+        ctx.moveTo(wall.x1, wall.y1);
+        ctx.lineTo(wall.x2, wall.y2);
+        ctx.stroke();
+      }
+      if (tool === "wall" && pointer.down) {
+        ctx.strokeStyle = "rgba(255, 209, 102, 0.9)";
+        ctx.lineWidth = 5;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(pointer.sx, pointer.sy);
+        ctx.lineTo(pointer.x, pointer.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawLauncher() {
+      if (!pointer.down || tool !== "launcher") return;
+      ctx.save();
+      ctx.strokeStyle = "#ffd166";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([9, 9]);
+      ctx.beginPath();
+      ctx.moveTo(pointer.sx, pointer.sy);
+      ctx.lineTo(pointer.x, pointer.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255, 209, 102, 0.18)";
+      ctx.beginPath();
+      ctx.arc(pointer.sx, pointer.sy, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRepulsor() {
+      if (tool !== "repulsor" || !pointer.down) return;
+      ctx.save();
+      ctx.strokeStyle = "rgba(0, 245, 212, 0.6)";
+      ctx.lineWidth = 2;
+      for (let r = 35; r < 160; r += 35) {
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawRipples() {
+      ripples = ripples.filter((ripple) => ripple.life > 0);
+      for (const ripple of ripples) {
+        ripple.r += 9;
+        ripple.life -= 0.025;
+        ctx.save();
+        ctx.strokeStyle = `hsla(${ripple.hue}, 100%, 68%, ${ripple.life})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ripple.x, ripple.y, ripple.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function animate() {
+      const dt = slowMotion ? 0.42 : 1;
+      ctx.fillStyle = "rgba(3, 5, 17, 0.30)";
+      ctx.fillRect(0, 0, width, height);
+      drawGrid();
+      drawWells();
+      drawWalls();
+      drawRepulsor();
+
+      for (const well of wells) {
+        if (well.life !== undefined) well.life -= 1;
+      }
+      wells = wells.filter((well) => well.life === undefined || well.life > 0);
+
+      for (const p of particles) p.update(dt);
+      solveCollisions();
+      for (const p of particles) p.draw();
+      drawLauncher();
+      drawRipples();
+      updateStats();
+      requestAnimationFrame(animate);
+    }
+
+    function updateStats() {
+      let energy = 0;
+      for (const p of particles) {
+        energy += 0.5 * p.mass * (p.vx * p.vx + p.vy * p.vy);
+      }
+      labels.count.textContent = particles.length;
+      labels.wells.textContent = wells.length;
+      labels.walls.textContent = walls.length;
+      labels.energy.textContent = Math.round(energy / 1000);
+      labels.mode.textContent = slowMotion ? `${tool} slow` : tool;
+      labels.readout.innerHTML = `x: ${Math.round(pointer.x)}<br>y: ${Math.round(pointer.y)}`;
+    }
+
+    function syncLabels() {
+      labels.gravity.textContent = Number(controls.gravity.value).toFixed(2);
+      labels.bounce.textContent = Number(controls.bounce.value).toFixed(2);
+      labels.drag.textContent = Number(controls.drag.value).toFixed(3);
+      labels.wellPower.textContent = Number(controls.wellPower.value).toFixed(2);
+    }
+
+    function setTool(nextTool) {
+      tool = nextTool;
+      document.querySelectorAll("[data-tool]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.tool === tool);
+      });
+      const hints = {
+        launcher: "Drag and release to launch glowing particles.",
+        well: "Click to place a gravity well. Positive pulls, negative pushes.",
+        wall: "Drag to draw collision walls across the arena.",
+        repulsor: "Hold the mouse button to push particles away."
+      };
+      labels.hint.textContent = hints[tool];
+    }
+
+    function canvasPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener("pointermove", (event) => {
+      const point = canvasPoint(event);
+      pointer.x = point.x;
+      pointer.y = point.y;
+    });
+
+    canvas.addEventListener("pointerdown", (event) => {
+      const point = canvasPoint(event);
+      pointer.down = true;
+      pointer.sx = point.x;
+      pointer.sy = point.y;
+      pointer.x = point.x;
+      pointer.y = point.y;
+      canvas.setPointerCapture(event.pointerId);
+
+      if (tool === "well") {
+        wells.push({ x: point.x, y: point.y, power: Number(controls.wellPower.value) });
+        ripples.push({ x: point.x, y: point.y, r: 0, life: 1, hue: Number(controls.wellPower.value) >= 0 ? 42 : 176 });
+        pointer.down = false;
+      }
+    });
+
+    canvas.addEventListener("pointerup", (event) => {
+      const point = canvasPoint(event);
+      pointer.x = point.x;
+      pointer.y = point.y;
+
+      if (tool === "launcher" && pointer.down) {
+        const vx = (pointer.sx - pointer.x) * 0.14;
+        const vy = (pointer.sy - pointer.y) * 0.14;
+        addParticle(pointer.sx, pointer.sy, vx, vy);
+      }
+
+      if (tool === "wall" && pointer.down) {
+        const dx = pointer.x - pointer.sx;
+        const dy = pointer.y - pointer.sy;
+        if (Math.hypot(dx, dy) > 18) {
+          walls.push({ x1: pointer.sx, y1: pointer.sy, x2: pointer.x, y2: pointer.y, thickness: 6 });
+        }
+      }
+
+      pointer.down = false;
+      canvas.releasePointerCapture(event.pointerId);
+    });
+
+    document.querySelectorAll("[data-tool]").forEach((button) => {
+      button.addEventListener("click", () => setTool(button.dataset.tool));
+    });
+
+    Object.values(controls).forEach((control) => {
+      control.addEventListener("input", syncLabels);
+    });
+
+    document.getElementById("burst").addEventListener("click", () => burst());
+    document.getElementById("shockwave").addEventListener("click", () => shockwave(width * 0.55, height * 0.45));
+    document.getElementById("rain").addEventListener("click", meteorRain);
+    document.getElementById("vortex").addEventListener("click", vortex);
+    document.getElementById("slow").addEventListener("click", () => {
+      slowMotion = !slowMotion;
+    });
+    document.getElementById("clear").addEventListener("click", () => {
+      particles = [];
+      wells = [];
+      walls = [];
+      ripples = [];
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    syncLabels();
+    setTool("launcher");
+    burst(width * 0.58, height * 0.35, 70, 12);
+    animate();
+  </script>
+</body>
+<html>
